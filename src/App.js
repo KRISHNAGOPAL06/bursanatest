@@ -1,23 +1,43 @@
-import logo from './logo.svg';
-import './App.css';
+// src/App.js
+import { useEffect, useState } from "react";
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "./firebase";
 
 function App() {
+  const [items, setItems] = useState([]);
+
+  useEffect(() => {
+    const fetchItems = async () => {
+      try {
+        // Reference to /users/demo-user/item
+        const itemsRef = collection(db, "users", "demo-user", "item");
+        const querySnapshot = await getDocs(itemsRef);
+
+        // Map documents into an array
+        const data = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        }));
+
+        setItems(data);
+      } catch (error) {
+        console.error("Error fetching items: ", error);
+      }
+    };
+
+    fetchItems();
+  }, []);
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
+    <div>
+      <h1>Items List</h1>
+      <ul>
+        {items.map(item => (
+          <li key={item.id}>
+            {item.id} → {JSON.stringify(item)}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

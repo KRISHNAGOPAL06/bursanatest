@@ -2,13 +2,17 @@ import React, { useState } from "react";
 
 function App() {
   const [prompt, setPrompt] = useState("");
-  const [response, setResponse] = useState("");
+  const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const askAI = async () => {
     if (!prompt.trim()) return;
+
+    // Add user message
+    const newMessages = [...messages, { role: "user", content: prompt }];
+    setMessages(newMessages);
+    setPrompt("");
     setLoading(true);
-    setResponse("");
 
     try {
       const res = await fetch("https://bursanajavatest.onrender.com/api/ai/chat", {
@@ -18,41 +22,136 @@ function App() {
       });
 
       const text = await res.text();
-      setResponse(text);
+
+      // Add AI response
+      setMessages([...newMessages, { role: "assistant", content: text }]);
     } catch (error) {
-      setResponse("⚠️ Error: " + error.message);
+      setMessages([
+        ...newMessages,
+        { role: "assistant", content: "⚠️ Error: " + error.message },
+      ]);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600">
-      <div className="bg-white shadow-2xl rounded-2xl p-8 w-full max-w-lg">
-        <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">
-          🤖 Ask AI
-        </h2>
+    <div className="app">
+      <div className="chat-container">
+        <h2 className="title">🤖 AI Chat</h2>
 
-        <div className="flex gap-2">
+        <div className="chat-box">
+          {messages.map((msg, i) => (
+            <div
+              key={i}
+              className={`message ${msg.role === "user" ? "user" : "assistant"}`}
+            >
+              {msg.content}
+            </div>
+          ))}
+
+          {loading && <div className="message assistant">⏳ Thinking...</div>}
+        </div>
+
+        <div className="input-container">
           <input
             type="text"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Enter your prompt..."
-            className="flex-1 p-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="Type your message..."
+            onKeyDown={(e) => e.key === "Enter" && askAI()}
           />
-          <button
-            onClick={askAI}
-            className="px-5 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition"
-          >
-            Send
-          </button>
-        </div>
-
-        <div className="mt-6 p-4 bg-gray-100 rounded-xl min-h-[100px] text-gray-800 whitespace-pre-wrap">
-          {loading ? "⏳ Thinking..." : response || "AI response will appear here..."}
+          <button onClick={askAI}>Send</button>
         </div>
       </div>
+
+      {/* Inline CSS for simplicity */}
+      <style>{`
+        .app {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          min-height: 100vh;
+          background: linear-gradient(135deg, #667eea, #764ba2);
+          padding: 20px;
+        }
+        .chat-container {
+          background: #fff;
+          border-radius: 12px;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+          width: 100%;
+          max-width: 600px;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+        .title {
+          text-align: center;
+          background: #4a4e69;
+          color: #fff;
+          padding: 15px;
+          margin: 0;
+        }
+        .chat-box {
+          flex: 1;
+          padding: 15px;
+          overflow-y: auto;
+          max-height: 70vh;
+        }
+        .message {
+          margin: 8px 0;
+          padding: 10px 15px;
+          border-radius: 10px;
+          max-width: 75%;
+          word-wrap: break-word;
+          font-size: 15px;
+        }
+        .user {
+          background: #4cafef;
+          color: white;
+          align-self: flex-end;
+          border-bottom-right-radius: 0;
+        }
+        .assistant {
+          background: #f1f1f1;
+          color: #333;
+          align-self: flex-start;
+          border-bottom-left-radius: 0;
+        }
+        .input-container {
+          display: flex;
+          padding: 10px;
+          border-top: 1px solid #ddd;
+        }
+        .input-container input {
+          flex: 1;
+          padding: 10px;
+          border: 1px solid #ccc;
+          border-radius: 6px;
+          font-size: 15px;
+        }
+        .input-container button {
+          margin-left: 10px;
+          padding: 10px 16px;
+          background: #4a4e69;
+          color: white;
+          border: none;
+          border-radius: 6px;
+          cursor: pointer;
+          transition: background 0.3s;
+        }
+        .input-container button:hover {
+          background: #333;
+        }
+        @media (max-width: 600px) {
+          .chat-container {
+            max-width: 100%;
+          }
+          .message {
+            font-size: 14px;
+          }
+        }
+      `}</style>
     </div>
   );
 }
